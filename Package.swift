@@ -19,7 +19,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso-8824", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-5280", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1123", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-791", branch: "main", traits: ["Coder"]),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-791", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4291", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
     ],
