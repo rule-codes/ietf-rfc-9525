@@ -155,8 +155,9 @@ extension IETF.RFC.`9525`.Reference.Test.`Edge Case` {
     }
 
     @Test
-    func `A reference with a trailing dot cannot be made`() {
-        #expect(throws: IETF.RFC.`1123`.Domain.Error.self) { try dns("www.bigcompany.example.") }
+    func `A reference with a trailing dot matches nothing`() throws(IETF.RFC.`1123`.Domain.Error) {
+        #expect(!(try dns("www.bigcompany.example.").matches(san(.dNSName("www.bigcompany.example")))))
+        #expect(!(try dns("foo.example.com.").matches(san(.dNSName("*.example.com")))))
     }
 
     @Test

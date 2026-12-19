@@ -11,11 +11,13 @@ extension IETF.RFC.`9525`.Reference {
     public func matches(_ name: IETF.RFC.`5280`.GeneralName) -> Bool {
         switch self {
         case .dns(let reference):
+            guard !reference.isFullyQualified else { return false }
             if let wildcardParent = name.wildcardParent {
-                guard let parent = reference.parent() else { return false }
+                guard !wildcardParent.isFullyQualified, let parent = reference.parent() else { return false }
                 return wildcardParent == parent
             }
-            return name.domain == reference
+            guard let domain = name.domain, !domain.isFullyQualified else { return false }
+            return domain == reference
 
         case .ipv4(let reference):
             return name.ipv4Address == reference
