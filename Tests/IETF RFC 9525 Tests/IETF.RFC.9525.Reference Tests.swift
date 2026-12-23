@@ -3,7 +3,7 @@ import IETF_RFC_4291
 import IETF_RFC_5280
 import IETF_RFC_791
 import IETF_RFC_9525
-import ISO_8824
+import ISO_8824_1
 import Testing
 
 extension IETF.RFC.`9525`.Reference {
@@ -26,7 +26,7 @@ func san(_ names: IETF.RFC.`5280`.GeneralName...) -> IETF.RFC.`5280`.SubjectAlte
 }
 
 func ip(_ octets: UInt8...) -> IETF.RFC.`5280`.GeneralName {
-    .iPAddress(ISO.`8824`.OctetString(contentBytes: ArraySlice(octets)))
+    .iPAddress(ISO.`8824`.`1`.OctetString(contentBytes: ArraySlice(octets)))
 }
 
 let documentation6 = IETF.RFC.`9525`.Reference.ipv6(IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0DB8, 0, 0, 0, 0, 0, 0xABCD))
@@ -73,13 +73,13 @@ extension IETF.RFC.`9525`.Reference.Test.Unit {
 
     @Test
     func `2001:db8::abcd matches its sixteen octets`() {
-        #expect(documentation6.matches(san(.iPAddress(ISO.`8824`.OctetString(contentBytes: documentation6Octets[...])))))
+        #expect(documentation6.matches(san(.iPAddress(ISO.`8824`.`1`.OctetString(contentBytes: documentation6Octets[...])))))
     }
 
     @Test
     func `2001:db8::5c does not match 2001:db8::abcd`() {
         let reference = IETF.RFC.`9525`.Reference.ipv6(IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0DB8, 0, 0, 0, 0, 0, 0x5C))
-        #expect(!reference.matches(san(.iPAddress(ISO.`8824`.OctetString(contentBytes: documentation6Octets[...])))))
+        #expect(!reference.matches(san(.iPAddress(ISO.`8824`.`1`.OctetString(contentBytes: documentation6Octets[...])))))
     }
 
     @Test
@@ -99,7 +99,7 @@ extension IETF.RFC.`9525`.Reference.Test.Unit {
     func `A SAN with several entries matches an IP-ID among DNS-IDs`() {
         let certificate = san(
             .dNSName("www.bigcompany.example"),
-            .iPAddress(ISO.`8824`.OctetString(contentBytes: documentation6Octets[...]))
+            .iPAddress(ISO.`8824`.`1`.OctetString(contentBytes: documentation6Octets[...]))
         )
         #expect(documentation6.matches(certificate))
     }

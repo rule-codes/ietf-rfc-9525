@@ -2,7 +2,7 @@ public import IETF_RFC_1123
 import IETF_RFC_4291
 public import IETF_RFC_5280
 import IETF_RFC_791
-import ISO_8824
+import ISO_8824_1
 
 extension IETF.RFC.`9525`.Reference {
     public func matches(_ subjectAlternativeName: IETF.RFC.`5280`.SubjectAlternativeName) -> Bool {
