@@ -49,6 +49,7 @@ extension IETF.RFC.`9525`.Reference.Test.Unit {
         #expect(try dns("WWW.BigCompany.Example").matches(san(.dNSName("www.bigcompany.example"))))
         #expect(try dns("www.bigcompany.example").matches(san(.dNSName("WWW.BIGCOMPANY.EXAMPLE"))))
         #expect(try dns("foo.EXAMPLE.com").matches(san(.dNSName("*.example.COM"))))
+        #expect(try dns("abcdefghijklmnopqrstuvwxyz.example").matches(san(.dNSName("ABCDEFGHIJKLMNOPQRSTUVWXYZ.example"))))
     }
 
     @Test
