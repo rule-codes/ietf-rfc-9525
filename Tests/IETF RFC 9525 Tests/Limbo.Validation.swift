@@ -42,10 +42,12 @@ extension Limbo.Validation {
         intermediates = test.intermediates.compactMap(Self.certificate)
         var lists: [IETF.RFC.`5280`.CertificateList] = []
         for text in test.revocationLists {
-            guard let bytes = Self.contents(text), let list = try? IETF.RFC.`5280`.CertificateList(derEncoded: bytes) else {
+            guard let bytes = Self.contents(text) else { return "unreadable revocation list" }
+            do {
+                lists.append(try IETF.RFC.`5280`.CertificateList(derEncoded: bytes))
+            } catch {
                 return "unreadable revocation list"
             }
-            lists.append(list)
         }
         if anchors.isEmpty { return "no usable trust anchor" }
         if search([leaf], at: time, lists: lists) { return nil }
@@ -76,7 +78,12 @@ extension Limbo.Validation {
         at time: IETF.RFC.`5280`.Time,
         lists: [IETF.RFC.`5280`.CertificateList]
     ) -> Bool {
-        guard (try? IETF.RFC.`5280`.Path(chain).permits(Self.purpose(test))) == true else {
+        do {
+            guard try IETF.RFC.`5280`.Path(chain).permits(Self.purpose(test)) else {
+                failures.append("chain does not permit the purpose")
+                return false
+            }
+        } catch {
             failures.append("chain does not permit the purpose")
             return false
         }
@@ -121,40 +128,68 @@ extension Limbo.Validation {
 
 extension Limbo.Validation {
     static func contents(_ text: String) -> [UInt8]? {
-        guard let messages = try? [IETF.RFC.`7468`.Message](ascii: text), messages.count == 1 else { return nil }
-        return messages[0].contents
+        do {
+            let messages = try [IETF.RFC.`7468`.Message](ascii: text)
+            return messages.count == 1 ? messages[0].contents : nil
+        } catch {
+            return nil
+        }
     }
 
     static func certificate(_ text: String) -> IETF.RFC.`5280`.Certificate? {
-        contents(text).flatMap { try? IETF.RFC.`5280`.Certificate(derEncoded: $0) }
+        guard let bytes = contents(text) else { return nil }
+        do {
+            return try IETF.RFC.`5280`.Certificate(derEncoded: bytes)
+        } catch {
+            return nil
+        }
     }
 
     static func time(_ text: String?) -> IETF.RFC.`5280`.Time? {
         let digits = (text ?? "2026-12-22T00:00:00+00:00").prefix(19).split { !$0.isNumber }.compactMap { Int($0) }
         guard digits.count == 6 else { return nil }
-        return try? IETF.RFC.`5280`.Time(
-            ISO.`8824`.`1`.GeneralizedTime(
-                year: digits[0],
-                month: digits[1],
-                day: digits[2],
-                hours: digits[3],
-                minutes: digits[4],
-                seconds: digits[5],
-                fractionalSeconds: 0
+        do {
+            return try IETF.RFC.`5280`.Time(
+                ISO.`8824`.`1`.GeneralizedTime(
+                    year: digits[0],
+                    month: digits[1],
+                    day: digits[2],
+                    hours: digits[3],
+                    minutes: digits[4],
+                    seconds: digits[5],
+                    fractionalSeconds: 0
+                )
             )
-        )
+        } catch {
+            return nil
+        }
     }
 
     static func reference(_ peer: Limbo.Case.Peer) -> IETF.RFC.`9525`.Reference? {
         switch peer.kind {
-        case "DNS": return (try? IETF.RFC.`1123`.Domain(peer.value)).map(IETF.RFC.`9525`.Reference.dns)
+        case "DNS":
+            do {
+                return .dns(try IETF.RFC.`1123`.Domain(peer.value))
+            } catch {
+                return nil
+            }
 
         case "IP":
-            if let address = try? IETF.RFC.`791`.IPv4.Address(peer.value) { return .ipv4(address) }
-            let bytes = peer.value.utf8.map(Byte.init(bitPattern:))
-            return (try? IETF.RFC.`4291`.IPv6.Address(ascii: bytes)).map(IETF.RFC.`9525`.Reference.ipv6)
+            do {
+                return .ipv4(try IETF.RFC.`791`.IPv4.Address(peer.value))
+            } catch {
+                return ipv6Reference(peer.value)
+            }
 
         default: return nil
+        }
+    }
+
+    private static func ipv6Reference(_ text: String) -> IETF.RFC.`9525`.Reference? {
+        do {
+            return .ipv6(try IETF.RFC.`4291`.IPv6.Address(ascii: text.utf8.map(Byte.init(bitPattern:))))
+        } catch {
+            return nil
         }
     }
 
@@ -165,21 +200,30 @@ extension Limbo.Validation {
     }
 
     private static func leafFailure(_ leaf: IETF.RFC.`5280`.Certificate, _ test: Limbo.Case) -> String? {
-        guard (try? leaf.permits(purpose(test))) == true else { return "end certificate does not permit the purpose" }
+        do {
+            guard try leaf.permits(purpose(test)) else { return "end certificate does not permit the purpose" }
+        } catch {
+            return "end certificate does not permit the purpose"
+        }
         let extensions = leaf.tbsCertificate.extensions
         if !test.keyUsage.isEmpty, let found = extensions.first(where: { $0.extnID == IETF.RFC.`5280`.KeyUsage.extensionID }) {
-            guard let usage = try? IETF.RFC.`5280`.KeyUsage(found) else { return "unreadable key usage" }
-            guard !test.keyUsage.contains("digitalSignature") || usage.digitalSignature else {
-                return "end certificate lacks the key usage"
+            do {
+                let usage = try IETF.RFC.`5280`.KeyUsage(found)
+                guard !test.keyUsage.contains("digitalSignature") || usage.digitalSignature else {
+                    return "end certificate lacks the key usage"
+                }
+            } catch {
+                return "unreadable key usage"
             }
         }
         guard let peer = test.peer else { return nil }
         guard let reference = reference(peer) else { return "reference name of kind \(peer.kind) not representable" }
-        guard
-            let found = extensions.first(where: { $0.extnID == IETF.RFC.`5280`.SubjectAlternativeName.extensionID }),
-            let names = try? IETF.RFC.`5280`.SubjectAlternativeName(found),
-            reference.matches(names)
+        guard let found = extensions.first(where: { $0.extnID == IETF.RFC.`5280`.SubjectAlternativeName.extensionID })
         else { return "name does not match" }
-        return nil
+        do {
+            return reference.matches(try IETF.RFC.`5280`.SubjectAlternativeName(found)) ? nil : "name does not match"
+        } catch {
+            return "name does not match"
+        }
     }
 }
