@@ -1,8 +1,9 @@
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Suite
 struct `Limbo Tests` {
-    @Test(.timeLimit(.minutes(60)))
+    @Test(.hang)
     func `every certificate path case gives the expected result or is listed with its reason`() async throws {
         let cases = try await Limbo.cases()
         let differing = await withTaskGroup(of: String?.self) { group in
