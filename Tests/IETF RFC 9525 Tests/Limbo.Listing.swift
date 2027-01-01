@@ -32,13 +32,19 @@ extension Limbo.Listing {
             cases: [
                 "rfc5280::nc::invalid-email-address",
                 "rfc5280::nc::nc-permits-invalid-email-san",
-                "rfc5280::nc::nc-permits-email-exact",
                 "rfc5280::nc::nc-permits-email-domain",
-                "rfc5280::nc::nc-permits-email-literal-asterisk-exact-match",
                 "rfc5280::nc::nc-permits-email-literal-asterisk-rejects-user",
                 "rfc5280::nc::nc-permits-email-literal-asterisk-rejects-subdomain",
-                "rfc5280::nc::nc-permits-email-literal-double-asterisk",
                 "rfc5280::nc::nc-permits-email-literal-double-asterisk-rejects-single",
+            ]
+        ),
+        Self(
+            isDiffering: true,
+            reason: "A name constraint on one mailbox, which RFC 9549 section 2.2 removed from RFC 5280 section 4.2.1.10: it permits no address.",
+            cases: [
+                "rfc5280::nc::nc-permits-email-exact",
+                "rfc5280::nc::nc-permits-email-literal-asterisk-exact-match",
+                "rfc5280::nc::nc-permits-email-literal-double-asterisk",
                 "rfc5280::nc::nc-permits-email-literal-mid-asterisk",
             ]
         ),
