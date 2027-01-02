@@ -187,7 +187,7 @@ extension Limbo.Validation {
 
     private static func ipv6Reference(_ text: String) -> IETF.RFC.`9525`.Reference? {
         do {
-            return .ipv6(try IETF.RFC.`4291`.IPv6.Address(ascii: text.utf8.map(Byte.init(bitPattern:))))
+            return .ipv6(try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: text)))
         } catch {
             return nil
         }
